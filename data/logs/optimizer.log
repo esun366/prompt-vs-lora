@@ -1,0 +1,64 @@
+variants to optimize: ['base', 'combined', 'irrelevant_information', 'multiple_operations', 'negation', 'output_constraints', 'reordered_facts', 'unusual_formatting']
+  base: 2 train failures
+  combined: 12 train failures
+  irrelevant_information: 7 train failures
+  multiple_operations: 3 train failures
+  negation: 2 train failures
+  output_constraints: 6 train failures
+  reordered_facts: 8 train failures
+  unusual_formatting: 2 train failures
+[base] resuming: 3 logged rounds, baseline 0.867
+[base] no improvement over baseline (0.867); not saving (will retry on next run)
+[combined] baseline train accuracy: 0.200
+[combined] round 0: train acc 0.067 (best 0.200) [95s] conf=0.55
+[combined] round 1: train acc 0.067 (best 0.200) [89s] conf=0.4
+[combined] round 2: train acc 0.000 (best 0.200) [104s] conf=0.4
+[combined] no improvement over baseline (0.200); not saving (will retry on next run)
+[irrelevant_information] baseline train accuracy: 0.533
+[irrelevant_information] round 0: train acc 0.600 (best 0.533) [115s] conf=0.55
+[irrelevant_information] round 1: train acc 0.600 (best 0.600) [109s] conf=0.4
+[irrelevant_information] round 2: train acc 0.867 (best 0.600) [123s] conf=0.4
+[irrelevant_information] final: 0.867 (baseline 0.533) -> saved
+[multiple_operations] baseline train accuracy: 0.800
+[multiple_operations] round 0: train acc 0.867 (best 0.800) [162s] conf=0.55
+  warnings.warn(
+variants to optimize: ['base', 'combined', 'irrelevant_information', 'multiple_operations', 'negation', 'output_constraints', 'reordered_facts', 'unusual_formatting']
+  base: 2 train failures
+  combined: 12 train failures
+  irrelevant_information: 7 train failures
+  multiple_operations: 3 train failures
+  negation: 2 train failures
+  output_constraints: 6 train failures
+  reordered_facts: 8 train failures
+  unusual_formatting: 2 train failures
+[base] resuming: 3 logged rounds, baseline 0.867
+[base] no improvement over baseline (0.867); not saving (will retry on next run)
+[combined] resuming: 3 logged rounds, baseline 0.200
+[combined] no improvement over baseline (0.200); not saving (will retry on next run)
+[irrelevant_information] already optimized, skipping
+[multiple_operations] resuming: 1 logged rounds, baseline 0.800
+[multiple_operations] round 1: train acc 0.533 (best 0.867) [142s] conf=0.5
+[multiple_operations] round 2: train acc 0.400 (best 0.867) [182s] conf=0.5
+[multiple_operations] final: 0.867 (baseline 0.800) -> saved
+[negation] baseline train accuracy: 0.867
+[negation] round 0: train acc 0.533 (best 0.867) [109s] conf=0.55
+[negation] round 1: train acc 0.733 (best 0.867) [99s] conf=0.45
+[negation] round 2: train acc 0.467 (best 0.867) [109s] conf=0.55
+[negation] no improvement over baseline (0.867); not saving (will retry on next run)
+[output_constraints] baseline train accuracy: 0.600
+[output_constraints] round 0: train acc 0.267 (best 0.600) [128s] conf=0.45
+[output_constraints] round 1: train acc 0.400 (best 0.600) [104s] conf=0.45
+[output_constraints] round 2: train acc 0.133 (best 0.600) [112s] conf=0.45
+[output_constraints] no improvement over baseline (0.600); not saving (will retry on next run)
+[reordered_facts] baseline train accuracy: 0.467
+[reordered_facts] round 0: train acc 0.333 (best 0.467) [63s] conf=0.6
+[reordered_facts] round 1: train acc 0.067 (best 0.467) [71s] conf=0.5
+[reordered_facts] round 2: train acc 0.533 (best 0.467) [102s] conf=0.35
+[reordered_facts] final: 0.533 (baseline 0.467) -> saved
+[unusual_formatting] baseline train accuracy: 0.867
+[unusual_formatting] round 0: train acc 0.800 (best 0.867) [156s] conf=0.45
+[unusual_formatting] round 1: train acc 0.733 (best 0.867) [157s] conf=0.45
+[unusual_formatting] round 2: train acc 0.800 (best 0.867) [128s] conf=0.5
+[unusual_formatting] no improvement over baseline (0.867); not saving (will retry on next run)
+done -> data/results/optimized_prompts.json
+OPTIMIZER_EXIT_CODE:0

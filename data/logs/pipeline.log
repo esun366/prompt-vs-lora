@@ -1,0 +1,81 @@
+=== TRAIN negation ===
+variant=negation: 2 training examples (failures only)
+trainable params: 9,232,384 (0.595% of 1,552,946,688)
+epoch 1/8: mean loss 0.8422
+epoch 2/8: mean loss 0.8089
+epoch 3/8: mean loss 0.7284
+epoch 4/8: mean loss 0.6396
+epoch 5/8: mean loss 0.5662
+epoch 6/8: mean loss 0.4998
+epoch 7/8: mean loss 0.4390
+epoch 8/8: mean loss 0.3762
+saved adapter + meta -> data/adapters/negation (14s)
+=== TRAIN unusual_formatting ===
+variant=unusual_formatting: 2 training examples (failures only)
+trainable params: 9,232,384 (0.595% of 1,552,946,688)
+epoch 1/8: mean loss 0.5507
+epoch 2/8: mean loss 0.5106
+epoch 3/8: mean loss 0.4239
+epoch 4/8: mean loss 0.3367
+epoch 5/8: mean loss 0.2682
+epoch 6/8: mean loss 0.2200
+epoch 7/8: mean loss 0.1790
+epoch 8/8: mean loss 0.1426
+saved adapter + meta -> data/adapters/unusual_formatting (11s)
+=== TRAIN base ===
+variant=base: 2 training examples (failures only)
+trainable params: 9,232,384 (0.595% of 1,552,946,688)
+epoch 1/8: mean loss 0.6888
+epoch 2/8: mean loss 0.6472
+epoch 3/8: mean loss 0.5564
+epoch 4/8: mean loss 0.4502
+epoch 5/8: mean loss 0.3699
+epoch 6/8: mean loss 0.3148
+epoch 7/8: mean loss 0.2650
+epoch 8/8: mean loss 0.2221
+saved adapter + meta -> data/adapters/base (10s)
+ALL_ADAPTERS_DONE
+[queue] waiting for train_lora to finish...
+[queue] training done; adapters:
+base
+combined
+irrelevant_information
+multiple_operations
+negation
+output_constraints
+reordered_facts
+unusual_formatting
+[queue] === stage 1: LoRA heldout comparison + out-of-scope regression ===
+optimized prompts for: []
+adapters for: ['base', 'combined', 'irrelevant_information', 'multiple_operations', 'negation', 'output_constraints', 'reordered_facts', 'unusual_formatting']
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants base --adapter data/adapters/base
+15 examples selected, 15 to run (0 already done)
+  [10/15] 46s elapsed (4.6s/example)
+  [15/15] 76s elapsed (5.1s/example)
+done -> data/results/lora.jsonl
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants combined --adapter data/adapters/combined
+15 examples selected, 15 to run (15 already done)
+  [10/15] 48s elapsed (4.8s/example)
+  warnings.warn(
+Traceback (most recent call last):
+  File "/Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_comparison.py", line 109, in <module>
+    main()
+    ~~~~^^
+  File "/Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_comparison.py", line 69, in main
+    run([PY, os.path.join(HERE, "run_inference.py"),
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         "--data", args.data,
+         ^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+         "--variants", variant,
+         ^^^^^^^^^^^^^^^^^^^^^^
+         "--adapter", os.path.join(args.adapters_dir, variant)])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_comparison.py", line 31, in run
+    subprocess.run(cmd, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/miniconda3/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python', '/Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py', '--data', 'data/generated/dataset.jsonl', '--out', 'data/results/lora.jsonl', '--condition', 'lora', '--split', 'heldout', '--variants', 'combined', '--adapter', 'data/adapters/combined']' died with <Signals.SIGTERM: 15>.
+[queue] waiting for train_lora to finish...

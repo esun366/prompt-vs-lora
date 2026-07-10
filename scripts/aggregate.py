@@ -21,9 +21,14 @@ def load_rows(paths):
             with open(path) as f:
                 for line in f:
                     try:
-                        rows.append(json.loads(line))
+                        r = json.loads(line)
                     except json.JSONDecodeError:
                         continue
+                    # non-eval rows (critic log, behavioral probes) would all
+                    # collapse onto one (None, None, ...) dedup key — skip them
+                    if r.get("id") is None or r.get("condition") is None:
+                        continue
+                    rows.append(r)
     newest = {}
     for r in rows:
         key = (r.get("id"), r.get("condition"), r.get("seed"))
@@ -70,13 +75,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--by", nargs="+", default=None)
+    ap.add_argument("--split", default=None,
+                    help="filter to one split (e.g. heldout) so conditions run on "
+                         "different splits aren't compared against each other")
     args = ap.parse_args()
 
     rows = load_rows(args.paths)
+    if args.split:
+        rows = [r for r in rows if r.get("split") == args.split]
     if not rows:
         print("no rows loaded", file=sys.stderr)
         sys.exit(1)
-    print(f"loaded {len(rows)} result rows")
+    print(f"loaded {len(rows)} result rows" + (f" (split={args.split})" if args.split else ""))
 
     print_table(table(rows, ["condition"]), ["condition"], "By condition")
     print_table(table(rows, ["condition", "variant"]), ["condition", "variant"], "By condition x variant")

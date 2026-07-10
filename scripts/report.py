@@ -50,6 +50,35 @@ def acc(rows):
     return sum(int(bool(r.get("correct"))) for r in rows) / len(rows)
 
 
+def mcnemar(base_rows, int_rows):
+    """Exact McNemar test paired by example id: two-sided binomial (p=0.5) on
+    the discordant pairs. Returns (n_correct_to_wrong, n_wrong_to_correct, p).
+    Pairing matters here: at n=15 the unpaired minimum detectable effect is
+    ~47 points, so unpaired tests can't resolve any delta in this study."""
+    b = {r["id"]: bool(r.get("correct")) for r in base_rows}
+    i = {r["id"]: bool(r.get("correct")) for r in int_rows}
+    ids = b.keys() & i.keys()
+    n01 = sum(1 for x in ids if b[x] and not i[x])
+    n10 = sum(1 for x in ids if not b[x] and i[x])
+    n = n01 + n10
+    if n == 0:
+        return n01, n10, 1.0
+    from math import comb
+    tail = sum(comb(n, j) for j in range(min(n01, n10) + 1)) / 2 ** n
+    return n01, n10, min(1.0, 2 * tail)
+
+
+def delta_cells(base_rows, int_rows):
+    """Markdown cells for an intervention-vs-baseline comparison: signed delta
+    (starred if McNemar p < 0.05) and the p-value with flip counts."""
+    b, a = acc(base_rows), acc(int_rows)
+    if b is None or a is None:
+        return "-", "-"
+    n01, n10, p = mcnemar(base_rows, int_rows)
+    star = "*" if p < 0.05 else ""
+    return f"{a - b:+.3f}{star}", f"{p:.3f} ({n01}→{n10})"
+
+
 def fmt(v, n=None):
     if v is None:
         return "-"
@@ -85,17 +114,21 @@ def main():
 
     # ---- headline table ----
     lines.append("## Held-out accuracy by failure family (strict: number + format)\n")
-    lines.append("| variant | baseline | prompt-optimized | LoRA | Δ prompt | Δ LoRA |")
-    lines.append("|---|---|---|---|---|---|")
+    lines.append("| variant | baseline | prompt-optimized | LoRA | Δ prompt | p (prompt) | Δ LoRA | p (LoRA) |")
+    lines.append("|---|---|---|---|---|---|---|---|")
     for v in variants:
         b, p, l = acc(b_v[v]), acc(p_v[v]), acc(l_v[v])
-        dp = f"{p - b:+.3f}" if (p is not None and b is not None) else "-"
-        dl = f"{l - b:+.3f}" if (l is not None and b is not None) else "-"
+        dp, pp = delta_cells(b_v[v], p_v[v])
+        dl, pl = delta_cells(b_v[v], l_v[v])
         lines.append(f"| {v} | {fmt(b, len(b_v[v]) or None)} | {fmt(p, len(p_v[v]) or None)} | "
-                     f"{fmt(l, len(l_v[v]) or None)} | {dp} | {dl} |")
+                     f"{fmt(l, len(l_v[v]) or None)} | {dp} | {pp} | {dl} | {pl} |")
+
+    lines.append("\np = exact McNemar test paired by example id, shown as p (correct→wrong flips → "
+                 "wrong→correct flips); * = p < 0.05. At n=15 per cell the unpaired minimum detectable "
+                 "effect is ~47 points, so unstarred deltas are inconclusive, not evidence of no effect.\n")
 
     overall_b = acc(base_heldout)
-    lines.append(f"\nOverall baseline held-out accuracy: **{fmt(overall_b)}** "
+    lines.append(f"Overall baseline held-out accuracy: **{fmt(overall_b)}** "
                  f"({len(base_heldout)} examples)\n")
 
     # ---- failure-category breakdown of the baseline ----
@@ -113,20 +146,22 @@ def main():
         lines.append("## Regression: interventions applied out-of-scope (base variant held-out)\n")
         base_base_acc = acc(b_v.get("base", []))
         lines.append(f"Baseline accuracy on base variant: {fmt(base_base_acc)}\n")
-        lines.append("| intervention | base-variant accuracy | Δ vs baseline |")
-        lines.append("|---|---|---|")
+        lines.append("| intervention | base-variant accuracy | Δ vs baseline | p |")
+        lines.append("|---|---|---|---|")
         reg_by_cond = defaultdict(list)
         for r in regression:
             reg_by_cond[r["condition"]].append(r)
         for cond in sorted(reg_by_cond):
             a = acc(reg_by_cond[cond])
-            d = f"{a - base_base_acc:+.3f}" if (a is not None and base_base_acc is not None) else "-"
-            lines.append(f"| {cond} | {fmt(a, len(reg_by_cond[cond]))} | {d} |")
+            d, pcell = delta_cells(b_v.get("base", []), reg_by_cond[cond])
+            lines.append(f"| {cond} | {fmt(a, len(reg_by_cond[cond]))} | {d} | {pcell} |")
         lines.append("")
 
     # ---- intervention-outcome labels (per the project's empirical taxonomy) ----
     lines.append("## Provisional empirical intervention labels\n")
-    lines.append("Rule: improvement >= 0.10 on held-out counts as 'reliable improvement'.\n")
+    lines.append("Rule: held-out Δ >= +0.10 counts as improvement, Δ <= -0.10 as harmful; "
+                 "baseline >= 0.85 is treated as near-ceiling. Labels are descriptive — "
+                 "with n=15 most deltas are not individually significant (see p columns above).\n")
     lines.append("| variant | label |")
     lines.append("|---|---|")
     THRESH = 0.10
@@ -138,22 +173,28 @@ def main():
         l_gain = (l - b) if l is not None else None
         p_ok = p_gain is not None and p_gain >= THRESH
         l_ok = l_gain is not None and l_gain >= THRESH
-        if b >= 0.9:
-            label = "no meaningful failure at baseline"
+        p_bad = p_gain is not None and p_gain <= -THRESH
+        l_bad = l_gain is not None and l_gain <= -THRESH
+        if b >= 0.85:
+            label = "no meaningful failure at baseline (near ceiling)"
         elif p_ok and l_ok:
             label = "correctable by either"
         elif p_ok:
-            label = "externally correctable"
+            label = "externally correctable" + ("; LoRA harmful" if l_bad else "")
         elif l_ok:
-            label = "internally correctable"
+            label = "internally correctable" + ("; optimized prompt harmful" if p_bad else "")
         elif p_gain is None and l_gain is None:
             label = "not yet tested"
         elif l_gain is None:
-            label = "external tested, not reliable; internal not yet tested"
+            label = ("external harmful" if p_bad else "external tested, not reliable") + \
+                    "; internal not yet tested"
         elif p_gain is None:
-            label = "internal tested, not reliable; external not yet tested"
+            label = ("internal harmful" if l_bad else "internal tested, not reliable") + \
+                    "; external not yet tested"
         else:
-            label = "unresolved (neither intervention reliable)"
+            label = ("unresolved ("
+                     + ("external harmful" if p_bad else "external not reliable") + ", "
+                     + ("internal harmful" if l_bad else "internal not reliable") + ")")
         lines.append(f"| {v} | {label} |")
     lines.append("")
 
@@ -168,6 +209,7 @@ def main():
         last_pred = {}
         for row in critic_log:
             last_pred[row["variant"]] = row
+        accepted_variants = {r["variant"] for r in critic_log if r.get("accepted")}
         for row in sorted((r for r in critic_log if r.get("accepted")),
                           key=lambda r: r.get("train_accuracy", 0.0)):
             last_pred[row["variant"]] = row
@@ -176,7 +218,10 @@ def main():
             fixed = "-"
             if b is not None and p is not None:
                 fixed = "yes" if (p - b) >= THRESH else "no"
-            lines.append(f"| {v} | {row.get('predicted_intervention_level')} | "
+            level = row.get("predicted_intervention_level")
+            if v not in accepted_variants:
+                level = f"{level} (last round; no accepted prompt — rounds may disagree)"
+            lines.append(f"| {v} | {level} | "
                          f"{row.get('confidence')} | {fixed} |")
         lines.append("")
 
@@ -191,6 +236,9 @@ def main():
             lines.append(f"| {meta['variant']} | {meta['n_train_examples']} | {meta['steps']} | "
                          f"{meta['trainable_params']:,} | {meta['train_seconds']:.0f} |")
         lines.append("")
+        lines.append("Wall-clock is not comparable across adapters: runs that shared the GPU with "
+                     "other jobs (combined, irrelevant_information) are inflated by MPS contention — "
+                     "compare steps instead.\n")
 
     report = "\n".join(lines)
     os.makedirs(os.path.dirname(args.out), exist_ok=True)

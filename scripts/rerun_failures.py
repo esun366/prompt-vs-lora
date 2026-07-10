@@ -52,12 +52,28 @@ def main():
                 examples.append(ex)
 
     system_prompt = args.system_prompt or DEFAULT_SYSTEM_PROMPT
+
+    # resume/dedup: skip (id, condition, seed) rows already present in --out
+    done = set()
+    if os.path.exists(args.out):
+        with open(args.out) as f:
+            for line in f:
+                try:
+                    row = json.loads(line)
+                    done.add((row["id"], row["condition"], row["seed"]))
+                except (json.JSONDecodeError, KeyError):
+                    continue
+
     runner = ModelRunner(model_name=args.model or DEFAULT_MODEL, adapter_path=args.adapter)
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    out_dir = os.path.dirname(args.out)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(args.out, "a") as out_f:
         for seed in args.seeds:
             for i, ex in enumerate(examples):
+                if (ex["id"], args.condition, seed) in done:
+                    continue
                 gen = runner.generate(
                     ex["prompt"],
                     system_prompt=system_prompt,

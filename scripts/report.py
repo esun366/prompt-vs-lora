@@ -22,7 +22,10 @@ import os
 from collections import defaultdict
 
 
-def load_jsonl(path):
+def load_jsonl(path, dedup=True):
+    """Load result rows; by default deduplicate to the newest row per
+    (id, condition) so re-generated rows supersede stale ones instead of
+    being averaged together (result files are append-only)."""
     rows = []
     if os.path.exists(path):
         with open(path) as f:
@@ -31,6 +34,13 @@ def load_jsonl(path):
                     rows.append(json.loads(line))
                 except json.JSONDecodeError:
                     continue
+    if dedup and rows and "id" in rows[0]:
+        newest = {}
+        for r in rows:
+            key = (r.get("id"), r.get("condition"))
+            if key not in newest or r.get("timestamp", 0) >= newest[key].get("timestamp", 0):
+                newest[key] = r
+        rows = list(newest.values())
     return rows
 
 
@@ -60,7 +70,7 @@ def main():
     prompt_opt = load_jsonl(os.path.join(args.results_dir, "prompt_optimized.jsonl"))
     lora = load_jsonl(os.path.join(args.results_dir, "lora.jsonl"))
     regression = load_jsonl(os.path.join(args.results_dir, "regression.jsonl"))
-    critic_log = load_jsonl(os.path.join(args.results_dir, "critic_log.jsonl"))
+    critic_log = load_jsonl(os.path.join(args.results_dir, "critic_log.jsonl"), dedup=False)
 
     base_heldout = [r for r in baseline if r.get("split") == "heldout"]
     variants = sorted({r["variant"] for r in baseline})
@@ -138,6 +148,10 @@ def main():
             label = "internally correctable"
         elif p_gain is None and l_gain is None:
             label = "not yet tested"
+        elif l_gain is None:
+            label = "external tested, not reliable; internal not yet tested"
+        elif p_gain is None:
+            label = "internal tested, not reliable; external not yet tested"
         else:
             label = "unresolved (neither intervention reliable)"
         lines.append(f"| {v} | {label} |")
@@ -148,8 +162,14 @@ def main():
         lines.append("## Critic predictions vs observed outcomes\n")
         lines.append("| variant | critic predicted level | confidence | prompt fixed it? |")
         lines.append("|---|---|---|---|")
+        # prefer the accepted round with the highest train accuracy (the prompt
+        # that actually shipped); fall back to the last row for variants where
+        # no proposal was accepted
         last_pred = {}
         for row in critic_log:
+            last_pred[row["variant"]] = row
+        for row in sorted((r for r in critic_log if r.get("accepted")),
+                          key=lambda r: r.get("train_accuracy", 0.0)):
             last_pred[row["variant"]] = row
         for v, row in sorted(last_pred.items()):
             b, p = acc(b_v.get(v, [])), acc(p_v.get(v, []))

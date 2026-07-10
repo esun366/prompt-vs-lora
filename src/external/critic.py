@@ -58,23 +58,24 @@ these fields:
 
 
 def _extract_json(text: str) -> dict:
-    """Parse the first JSON object found in the critic's reply."""
+    """Parse the first valid JSON object in the critic's reply.
+
+    Uses raw_decode from each '{' so braces inside string values are handled
+    correctly (naive brace counting breaks on e.g. a prompt containing '}').
+    """
     text = text.strip()
-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
     if fence:
         text = fence.group(1)
-    start = text.find("{")
-    if start == -1:
-        raise ValueError(f"no JSON object in critic reply: {text[:200]}")
-    depth = 0
-    for i in range(start, len(text)):
-        if text[i] == "{":
-            depth += 1
-        elif text[i] == "}":
-            depth -= 1
-            if depth == 0:
-                return json.loads(text[start : i + 1])
-    raise ValueError("unbalanced JSON in critic reply")
+    decoder = json.JSONDecoder()
+    for m in re.finditer(r"\{", text):
+        try:
+            obj, _ = decoder.raw_decode(text, m.start())
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            continue
+    raise ValueError(f"no valid JSON object in critic reply: {text[:200]}")
 
 
 def _call_claude_cli(prompt: str, model: str = "sonnet", timeout: int = 240) -> str:

@@ -10,9 +10,10 @@ can be clustered for LoRA training and inspected by the critic.
 Categories:
   correct               - not a failure
   format_violation      - numeric answer is right but the required output format was not followed
-  wrong_answer_negation - wrong number on a negation-variant example
+  wrong_answer_negation - answer matches the counterfactual where the negated
+                          operation was executed
   wrong_answer_distractor - wrong number, and the wrong number is explainable by
-                            using a distractor quantity
+                            folding a distractor quantity into the computation
   wrong_answer_order    - wrong number on a reordered-facts example
   wrong_answer_arithmetic - wrong number with no structural explanation (default)
   no_answer             - no parsable number in the output
@@ -49,8 +50,66 @@ _ANSWER_PATTERNS = [
 ]
 
 
-def extract_answer(text: str) -> Optional[int]:
-    """Extract the model's final integer answer, most-explicit signal first."""
+_NUMWORD_EXTRA = {"hundred", "thousand", "and"}
+_NUMWORD_CUES = {"answer", "final", "total", "is", "has", "have", "with", "equals"}
+
+
+def _parse_number_words(tokens: list) -> int:
+    current = total = 0
+    for w in tokens:
+        if w == "and":
+            continue
+        if w == "hundred":
+            current = max(current, 1) * 100
+        elif w == "thousand":
+            total += max(current, 1) * 1000
+            current = 0
+        else:
+            current += _WORD_TO_NUM[w]
+    return total + current
+
+
+def _extract_number_words(text: str) -> Optional[int]:
+    """Parse the last contiguous run of number words, gated on an answer cue
+    (or a multi-word run) so incidental words like 'no one' don't produce
+    phantom answers."""
+    words = re.findall(r"[a-zA-Z-]+", text.lower())
+    vocab = set(_WORD_TO_NUM) | _NUMWORD_EXTRA
+    best = None  # (start_idx, tokens)
+    i = 0
+    while i < len(words):
+        if words[i] in vocab:
+            j = i
+            while j < len(words) and words[j] in vocab:
+                j += 1
+            run = words[i:j]
+            if any(w in _WORD_TO_NUM for w in run):
+                best = (i, run)
+            i = j
+        else:
+            i += 1
+    if best is None:
+        return None
+    start, run = best
+    meaningful = [w for w in run if w != "and"]
+    cued = any(w in _NUMWORD_CUES for w in words[max(0, start - 3): start])
+    if not cued and len(meaningful) < 2:
+        return None
+    return _parse_number_words(run)
+
+
+def extract_answer(text: str, output_format: str = "none") -> Optional[int]:
+    """Extract the model's final integer answer, most-explicit signal first.
+
+    For 'prefixed' format the mandated final 'Answer: N' line takes precedence,
+    so the graded number is the same one check_format validates.
+    """
+    if output_format == "prefixed":
+        lines = [l for l in text.strip().splitlines() if l.strip()]
+        if lines:
+            m = re.fullmatch(r"Answer:\s*(-?\d[\d,]*)", lines[-1].strip())
+            if m:
+                return int(m.group(1).replace(",", ""))
     for pat in _ANSWER_PATTERNS:
         matches = pat.findall(text)
         if matches:
@@ -59,12 +118,8 @@ def extract_answer(text: str) -> Optional[int]:
     nums = re.findall(r"-?\d[\d,]*", text)
     if nums:
         return int(nums[-1].replace(",", ""))
-    # last resort: trailing number word ("Answer: forty-two")
-    words = re.findall(r"[a-zA-Z-]+", text.lower())
-    for w in reversed(words):
-        if w in _WORD_TO_NUM:
-            return _WORD_TO_NUM[w]
-    return None
+    # last resort: trailing number words ("Answer: one hundred forty-two")
+    return _extract_number_words(text)
 
 
 def check_format(text: str, output_format: str, answer: Optional[int]) -> bool:
@@ -90,6 +145,38 @@ def _distractor_values(spec: dict) -> set:
         if op.get("is_distractor"):
             vals.add(op["operand"])
     return vals
+
+
+def _values_if_distractor_folded(spec: dict, gold: int) -> set:
+    """Simulate folding each distractor into the running value at its actual
+    position (add or subtract), so folds that pass through a later multiply or
+    divide are caught too."""
+    ops = spec.get("operations", [])
+    results = set()
+    for i, dop in enumerate(ops):
+        if not dop.get("is_distractor"):
+            continue
+        for sign in (1, -1):
+            value = spec["start_value"]
+            for j, op in enumerate(ops):
+                if op.get("is_distractor"):
+                    if j == i:
+                        value += sign * op["operand"]
+                    continue
+                if not op["applies"]:
+                    continue
+                kind, n = op["kind"], op["operand"]
+                if kind == "add":
+                    value += n
+                elif kind == "subtract":
+                    value -= n
+                elif kind == "multiply":
+                    value *= n
+                elif kind == "divide":
+                    value //= n
+            results.add(value)
+    results.discard(gold)
+    return results
 
 
 def _value_if_negation_applied(spec: dict) -> Optional[int]:
@@ -136,20 +223,15 @@ def categorize_failure(
     if variant in ("irrelevant_information", "combined"):
         if predicted in _distractor_values(spec):
             return "wrong_answer_distractor"
-        # crude check: distractor folded into a sum
-        gold = example["gold_answer"]
-        for d in _distractor_values(spec):
-            if predicted in (gold + d, gold - d):
-                return "wrong_answer_distractor"
+        if predicted in _values_if_distractor_folded(spec, example["gold_answer"]):
+            return "wrong_answer_distractor"
     if variant in ("reordered_facts",):
         return "wrong_answer_order"
-    if variant in ("negation",):
-        return "wrong_answer_negation"
     return "wrong_answer_arithmetic"
 
 
 def evaluate_response(example: dict, response_text: str) -> dict:
-    predicted = extract_answer(response_text)
+    predicted = extract_answer(response_text, example.get("output_format", "none"))
     gold = example["gold_answer"]
     numeric_correct = predicted is not None and predicted == gold
     format_ok = check_format(response_text, example.get("output_format", "none"), predicted)

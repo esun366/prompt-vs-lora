@@ -94,15 +94,17 @@ class ModelRunner:
             temperature=temperature if do_sample else None,
             top_p=0.95 if do_sample else None,
             return_dict_in_generate=True,
-            output_scores=True,
+            output_logits=True,
             pad_token_id=self.tokenizer.eos_token_id,
         )
 
         gen_ids = out.sequences[0][prompt_len:]
         text = self.tokenizer.decode(gen_ids, skip_special_tokens=True)
 
+        # out.logits are the raw pre-warper logits, so logprobs are on the same
+        # scale for greedy and sampled runs (out.scores would be post-temperature)
         logprobs: List[float] = []
-        for step, score in enumerate(out.scores):
+        for step, score in enumerate(out.logits):
             if step >= len(gen_ids):
                 break
             step_logprobs = torch.log_softmax(score[0].float(), dim=-1)

@@ -24,13 +24,18 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
 def load_done_keys(path):
+    """Resume key includes the full intervention fingerprint (model, adapter,
+    seed, resolved system prompt) so re-runs under a changed intervention are
+    NOT silently skipped as already-done."""
     done = set()
     if os.path.exists(path):
         with open(path) as f:
             for line in f:
                 try:
                     row = json.loads(line)
-                    done.add((row["id"], row["condition"]))
+                    done.add((row["id"], row["condition"], row.get("model"),
+                              row.get("adapter"), row.get("seed"),
+                              row.get("system_prompt")))
                 except (json.JSONDecodeError, KeyError):
                     continue
     return done
@@ -86,21 +91,29 @@ def main():
     if args.limit:
         examples = examples[: args.limit]
 
+    def resolve_sp(ex):
+        if prompt_map is not None:
+            return prompt_map.get(ex["variant"], system_prompt)
+        return system_prompt
+
+    model_name = args.model or DEFAULT_MODEL
     done = load_done_keys(args.out)
-    todo = [e for e in examples if (e["id"], args.condition) not in done]
+    todo = [e for e in examples
+            if (e["id"], args.condition, model_name, args.adapter, args.seed,
+                resolve_sp(e)) not in done]
     print(f"{len(examples)} examples selected, {len(todo)} to run ({len(done)} already done)")
     if not todo:
         return
 
-    runner = ModelRunner(model_name=args.model or DEFAULT_MODEL, adapter_path=args.adapter)
+    out_dir = os.path.dirname(args.out)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    runner = ModelRunner(model_name=model_name, adapter_path=args.adapter)
     t_start = time.time()
     with open(args.out, "a") as out_f:
         for i, ex in enumerate(todo):
-            sp = system_prompt
-            if prompt_map is not None:
-                sp = prompt_map.get(ex["variant"], system_prompt)
+            sp = resolve_sp(ex)
             gen = runner.generate(
                 ex["prompt"],
                 system_prompt=sp,
@@ -118,7 +131,7 @@ def main():
                 "gen_seed": ex["seed"],
                 "prompt": ex["prompt"],
                 "system_prompt": sp,
-                "model": args.model or DEFAULT_MODEL,
+                "model": model_name,
                 "adapter": args.adapter,
                 "output": gen.text,
                 "mean_token_logprob": gen.mean_token_logprob,

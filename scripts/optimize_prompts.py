@@ -98,8 +98,24 @@ def main():
         with open(args.out_map) as f:
             prompt_map = json.load(f)
 
-    os.makedirs(os.path.dirname(args.log), exist_ok=True)
+    # per-round resume: replay the critic log so completed rounds are not
+    # re-run (and not re-billed) after a crash or quota outage mid-variant
+    logged_rounds = defaultdict(dict)
+    if os.path.exists(args.log):
+        with open(args.log) as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    logged_rounds[r["variant"]][r["round"]] = r
+                except (json.JSONDecodeError, KeyError):
+                    continue
+
+    log_dir = os.path.dirname(args.log)
+    if log_dir:
+        os.makedirs(log_dir, exist_ok=True)
     log_f = open(args.log, "a")
+
+    consecutive_critic_failures = 0
 
     for variant in variants:
         if variant in prompt_map:
@@ -107,22 +123,43 @@ def main():
             continue
         train_examples = train_examples_by_variant[variant]
         failures = failures_by_variant[variant]
+        prev = logged_rounds.get(variant, {})
 
-        base_acc, _ = evaluate_prompt(runner, train_examples, DEFAULT_SYSTEM_PROMPT, evaluate_response)
-        print(f"[{variant}] baseline train accuracy: {base_acc:.3f}")
+        if prev:
+            base_acc = next(iter(prev.values()))["baseline_train_accuracy"]
+            print(f"[{variant}] resuming: {len(prev)} logged rounds, baseline {base_acc:.3f}")
+        else:
+            base_acc, _ = evaluate_prompt(runner, train_examples, DEFAULT_SYSTEM_PROMPT, evaluate_response)
+            print(f"[{variant}] baseline train accuracy: {base_acc:.3f}")
 
         best_prompt = DEFAULT_SYSTEM_PROMPT
         best_acc = base_acc
         history = []
+        for _, r in sorted(prev.items()):
+            cand = r["proposed_system_prompt"].strip()
+            history.append({"system_prompt": cand, "train_accuracy": r["train_accuracy"]})
+            if r["train_accuracy"] > best_acc:
+                best_acc = r["train_accuracy"]
+                best_prompt = cand
 
-        for round_i in range(args.budget):
+        for round_i in range(len(prev), args.budget):
+            if best_acc == 1.0:
+                break
             t0 = time.time()
             try:
                 critique = run_critic(
                     failures, best_prompt, variant, history=history, backend=args.backend
                 )
+                consecutive_critic_failures = 0
             except Exception as e:
+                consecutive_critic_failures += 1
                 print(f"[{variant}] round {round_i}: critic error: {e}")
+                if consecutive_critic_failures >= 3:
+                    print("3 consecutive critic failures — aborting run "
+                          "(likely quota/auth outage). Re-run later to resume.")
+                    log_f.close()
+                    sys.exit(2)
+                time.sleep(20)
                 continue
 
             candidate = critique["proposed_system_prompt"].strip()
@@ -146,13 +183,17 @@ def main():
             if acc > best_acc:
                 best_acc = acc
                 best_prompt = candidate
-            if best_acc == 1.0:
-                break
 
-        prompt_map[variant] = best_prompt
-        with open(args.out_map, "w") as f:
-            json.dump(prompt_map, f, indent=2)
-        print(f"[{variant}] final: {best_acc:.3f} (baseline {base_acc:.3f}) -> saved")
+        # only save prompts that actually improved on the train split;
+        # unimproved variants stay out of the map so a later run can retry
+        if best_acc > base_acc:
+            prompt_map[variant] = best_prompt
+            with open(args.out_map, "w") as f:
+                json.dump(prompt_map, f, indent=2)
+            print(f"[{variant}] final: {best_acc:.3f} (baseline {base_acc:.3f}) -> saved")
+        else:
+            print(f"[{variant}] no improvement over baseline ({base_acc:.3f}); "
+                  f"not saving (will retry on next run)")
 
     log_f.close()
     print(f"done -> {args.out_map}")

@@ -13,6 +13,8 @@ from collections import defaultdict
 
 
 def load_rows(paths):
+    """Load rows, deduplicating to the newest per (id, condition) since result
+    files are append-only and re-runs supersede stale rows."""
     rows = []
     for pattern in paths:
         for path in glob.glob(pattern):
@@ -22,7 +24,12 @@ def load_rows(paths):
                         rows.append(json.loads(line))
                     except json.JSONDecodeError:
                         continue
-    return rows
+    newest = {}
+    for r in rows:
+        key = (r.get("id"), r.get("condition"), r.get("seed"))
+        if key not in newest or r.get("timestamp", 0) >= newest[key].get("timestamp", 0):
+            newest[key] = r
+    return list(newest.values())
 
 
 def table(rows, keys):

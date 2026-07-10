@@ -119,7 +119,9 @@ def main():
 
     runner = ModelRunner(model_name=args.model or DEFAULT_MODEL)
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    out_dir = os.path.dirname(args.out)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     t_start = time.time()
     with open(args.out, "a") as out_f:
         for i, ex_id in enumerate(todo):

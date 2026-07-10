@@ -196,7 +196,9 @@ def main():
     print(f"{len(pairs)} failed/successful pairs, {n_layers} decoder layers, "
           f"patching {len(layers)} layers")
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    out_dir = os.path.dirname(args.out)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(args.out, "a") as out_f, torch.no_grad():
         for pi, (f_row, s_row) in enumerate(pairs):
             failed_id, clean_id = f_row["id"], s_row["id"]

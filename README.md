@@ -1,12 +1,14 @@
-# When Is Prompt Optimization Enough? — Week-One Pipeline
+# Prompt Optimization vs. LoRA — Correction Study
 
 Pilot infrastructure for the external-vs-internal correction study: given a
 language-model failure, is it better fixed by changing the *context* around a
 frozen model (prompt optimization) or by changing the *model* (LoRA)?
 
-This repo implements the week-one deliverable: a reproducible pipeline that
-compares **original model** vs **prompt-optimized** vs **LoRA-adapted** on a
-controlled task family with interpretable failure categories.
+This repo implements a reproducible pipeline that compares **original
+model** vs **prompt-optimized** vs **LoRA-adapted** on a controlled task
+family with interpretable failure categories, plus a second phase that
+collects behavioral and mechanistic evidence on each failure and pilots a
+diagnostic router that predicts which intervention will fix it.
 
 ## Fixed experimental choices
 
@@ -35,18 +37,25 @@ controlled task family with interpretable failure categories.
 
 ```
 src/tasks/arithmetic.py    task generator (variants, difficulty, seeded)
+src/tasks/paraphrase.py    paraphrase renderer (behavioral stability probing)
 src/model/runner.py        model wrapper: deterministic generate + token logprobs
 src/eval/evaluator.py      answer extraction, format checking, provisional failure categories
 src/external/critic.py     structured critic (diagnosis, revised prompt, predicted level, confidence)
 src/internal/targets.py    supervised correction targets from problem specs
+src/pipeline/              diagnostic router feature/label plumbing
 scripts/generate_data.py   build dataset with train/heldout splits
 scripts/run_inference.py   resumable inference + full logging (one JSON row per example)
 scripts/rerun_failures.py  re-run failures across seeds/temperatures (stability probing)
 scripts/optimize_prompts.py  external correction loop -> optimized_prompts.json + critic_log.jsonl
 scripts/train_lora.py      internal correction: per-cluster LoRA adapter + cost metadata
 scripts/run_comparison.py  orchestrates held-out + regression evals for all conditions
+scripts/collect_behavioral.py  behavioral probes on baseline failures (paraphrase/seed/fewshot sensitivity)
+scripts/collect_mechanistic.py residual-stream gradient evidence per failure (loss, peak layer, grad norms)
+scripts/activation_patching.py failed->successful activation patching, layer-by-layer recovery search
+scripts/train_router.py    diagnostic router: predicts which intervention fixes a failure, LOO CV
+scripts/gpu_queue.sh       serial GPU queue: comparison -> behavioral -> mechanistic -> patching (resumable)
 scripts/aggregate.py       quick accuracy tables from any result files
-scripts/report.py          final markdown comparison report
+scripts/report.py          final markdown comparison report (with McNemar significance)
 ```
 
 ## Reproducing
@@ -75,12 +84,78 @@ python scripts/run_comparison.py
 
 # 6. report
 python scripts/report.py
+
+# 7. behavioral evidence on baseline failures
+python scripts/collect_behavioral.py --failures-only
+
+# 8. mechanistic evidence (residual-stream gradients)
+python scripts/collect_mechanistic.py
+
+# 9. activation patching (capped pairs)
+python scripts/activation_patching.py --max-pairs 30
+
+# 10. diagnostic router
+python scripts/train_router.py
 ```
+
+After LoRA training (step 4), `scripts/gpu_queue.sh` runs steps 5, 7, 8, 9
+serially in one shot and is safe to re-run — every stage resumes from
+whatever's already in `data/results/`.
 
 Every inference row logs: input, prompt, system prompt, model output, gold
 answer, correctness (strict = numeric + format), token logprob confidence,
 variant, seed, provisional failure category, condition, adapter/model
 identifiers, timestamp. All runs are append-only JSONL and resumable.
+
+## Results (week one)
+
+Full tables and analysis: [`data/reports/comparison.md`](data/reports/comparison.md),
+[`data/reports/analysis_addendum.md`](data/reports/analysis_addendum.md),
+[`data/reports/router.md`](data/reports/router.md). Headline held-out
+accuracy (strict: number + format), n=15 per cell:
+
+| variant | baseline | prompt-optimized | LoRA |
+|---|---|---|---|
+| base | 0.867 | – | 0.867 |
+| combined | 0.000 | – | 0.000 |
+| irrelevant_information | 0.800 | 0.400 | 0.733 |
+| multiple_operations | 0.667 | 0.867 | 0.933 |
+| negation | 0.600 | – | 0.333 |
+| output_constraints | 0.067 | – | 0.267 |
+| reordered_facts | 0.800 | 0.533 | 1.000 |
+| unusual_formatting | 0.733 | – | 0.733 |
+
+All numbers were independently recomputed from the raw result files and
+every anomaly diagnosis below was adversarially verified (see the addendum
+for the full methodology and evidence trail). At n=15 per cell, the unpaired
+minimum detectable effect is ~47 points — treat unstarred deltas as
+inconclusive, not as evidence of no effect.
+
+- **The one paired-significant finding is negative for prompt optimization**:
+  the critic-accepted `irrelevant_information` prompt hurt heldout accuracy,
+  0.800 → 0.400 (exact McNemar p = 0.031). Cause: the critic's acceptance
+  rule takes any train-split improvement with no margin or validation split,
+  so it overfits the 15 train examples — `reordered_facts` was accepted on a
+  **+1/15** margin driven by baseline train-split noise, not a real fix.
+  `multiple_operations` is the one variant that genuinely generalized under
+  prompt optimization (+0.200).
+- **LoRA's failure mode is behavioral template overfitting, not a training
+  bug**: the `negation` adapter (2 training examples) learned to apply
+  operations the prompt says didn't happen, hurting its own variant
+  (0.600 → 0.333); the `irrelevant_information` adapter learned an
+  unconditional "discard this fact" policy that deletes real operations when
+  applied out-of-scope to the distractor-free `base` variant (0.867 → 0.533).
+- **`combined` (5 stacked perturbations) is genuinely hard, not a pipeline
+  artifact** — 0.000 heldout under both interventions, verified against the
+  evaluator and gold answers (baseline train accuracy is actually 0.200,
+  proving the task is solvable and scored correctly).
+- **Diagnostic router pilot**: on the 11 failures labeled under both
+  interventions, behavioral features (paraphrase/seed/few-shot sensitivity)
+  route which intervention will fix a failure far better than mechanistic
+  summary features do at this scale — depth-2 tree 0.909 / logistic
+  regression 0.818 leave-one-out accuracy vs. 0.636 always-LoRA baseline,
+  while mechanistic features alone score below the baseline. n=11, so
+  directional only — see `router.md` for the full ablation table.
 
 ## Logged failure categories (provisional)
 

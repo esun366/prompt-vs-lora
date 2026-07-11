@@ -132,7 +132,31 @@ count (currently confounds dose with variant difficulty).
   variants; `report.py` and `aggregate.py` dedup keys diverge if multi-seed
   runs are ever appended to one file.
 
-## 6. What this means for the study's core question
+## 6. Router pilot (phase-2 evidence, added after queue completion)
+
+Behavioral and mechanistic evidence was collected for all 94 baseline
+failures; activation patching ran on 30 capped failed→successful pairs. The
+diagnostic router (`train_router.py`, LOO CV, full table in
+`data/reports/router.md`) trains on the 11 failures evaluated under *both*
+interventions (only the 3 prompt-tested variants can be labeled). Label
+construction was hand-verified against the stage-1 flip counts: 5 lora-only,
+4 either, 2 neither, **0 prompt-only** — no failure in this set was fixed by
+the prompt but not by LoRA.
+
+- Behavioral features route best: depth-2 tree 0.909 / logreg 0.818 LOO
+  accuracy vs 0.636 majority baseline; the single paraphrase-sensitivity
+  threshold alone gets 0.727.
+- Mechanistic summary features carry no routing signal at this scale
+  (0.273–0.455, below majority) and *dilute* the behavioral signal when
+  concatenated (0.636–0.727).
+- Caveats: n=11 makes every number here directional only (0.909 = 10/11); the
+  labeled set exists only for variants where the critic produced an accepted
+  prompt, so "prompt-fixable" coverage is biased toward critic-tractable
+  families. Growing the labeled set (larger heldout n, prompt runs for all
+  variants even with unaccepted prompts) is prerequisite to any real router
+  claim.
+
+## 7. What this means for the study's core question
 
 Week-one answer shape: the external/internal split is showing *asymmetry of
 failure modes* rather than a clean capability ordering. Prompt optimization's

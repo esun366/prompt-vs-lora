@@ -79,3 +79,264 @@ Traceback (most recent call last):
                              output=stdout, stderr=stderr)
 subprocess.CalledProcessError: Command '['/Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python', '/Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py', '--data', 'data/generated/dataset.jsonl', '--out', 'data/results/lora.jsonl', '--condition', 'lora', '--split', 'heldout', '--variants', 'combined', '--adapter', 'data/adapters/combined']' died with <Signals.SIGTERM: 15>.
 [queue] waiting for train_lora to finish...
+[queue] training done; adapters:
+base
+combined
+irrelevant_information
+multiple_operations
+negation
+output_constraints
+reordered_facts
+unusual_formatting
+[queue] === stage 1: LoRA heldout comparison + out-of-scope regression ===
+45 examples selected, 45 to run (0 already done)
+  [10/45] 57s elapsed (5.7s/example)
+  [20/45] 124s elapsed (6.2s/example)
+  [30/45] 215s elapsed (7.2s/example)
+  [40/45] 245s elapsed (6.1s/example)
+  [45/45] 262s elapsed (5.8s/example)
+done -> data/results/prompt_optimized.jsonl
+15 examples selected, 0 to run (26 already done)
+15 examples selected, 4 to run (26 already done)
+  [4/4] 27s elapsed (6.6s/example)
+done -> data/results/lora.jsonl
+15 examples selected, 15 to run (30 already done)
+  [10/15] 49s elapsed (4.9s/example)
+  [15/15] 77s elapsed (5.1s/example)
+done -> data/results/lora.jsonl
+15 examples selected, 15 to run (45 already done)
+  [10/15] 50s elapsed (5.0s/example)
+  [15/15] 76s elapsed (5.1s/example)
+done -> data/results/lora.jsonl
+15 examples selected, 15 to run (60 already done)
+  [10/15] 70s elapsed (7.0s/example)
+  [15/15] 104s elapsed (6.9s/example)
+done -> data/results/lora.jsonl
+15 examples selected, 15 to run (75 already done)
+  [10/15] 7s elapsed (0.7s/example)
+  [15/15] 19s elapsed (1.3s/example)
+done -> data/results/lora.jsonl
+15 examples selected, 15 to run (90 already done)
+  [10/15] 37s elapsed (3.7s/example)
+  [15/15] 59s elapsed (3.9s/example)
+done -> data/results/lora.jsonl
+15 examples selected, 15 to run (105 already done)
+  [10/15] 42s elapsed (4.2s/example)
+  [15/15] 63s elapsed (4.2s/example)
+done -> data/results/lora.jsonl
+15 examples selected, 15 to run (0 already done)
+  [10/15] 48s elapsed (4.8s/example)
+  [15/15] 74s elapsed (4.9s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (15 already done)
+  [10/15] 72s elapsed (7.2s/example)
+  [15/15] 112s elapsed (7.4s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (30 already done)
+  [10/15] 44s elapsed (4.4s/example)
+  [15/15] 67s elapsed (4.4s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (45 already done)
+  [10/15] 58s elapsed (5.8s/example)
+  [15/15] 88s elapsed (5.9s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (60 already done)
+  [10/15] 39s elapsed (3.9s/example)
+  [15/15] 63s elapsed (4.2s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (75 already done)
+  [10/15] 39s elapsed (3.9s/example)
+  [15/15] 63s elapsed (4.2s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (90 already done)
+  [10/15] 63s elapsed (6.3s/example)
+  [15/15] 95s elapsed (6.3s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (105 already done)
+  [10/15] 68s elapsed (6.8s/example)
+  [15/15] 111s elapsed (7.4s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (120 already done)
+  [10/15] 40s elapsed (4.0s/example)
+  [15/15] 62s elapsed (4.1s/example)
+done -> data/results/regression.jsonl
+15 examples selected, 15 to run (135 already done)
+  [10/15] 44s elapsed (4.4s/example)
+  [15/15] 75s elapsed (5.0s/example)
+done -> data/results/regression.jsonl
+optimized prompts for: ['irrelevant_information', 'multiple_operations', 'reordered_facts']
+adapters for: ['base', 'combined', 'irrelevant_information', 'multiple_operations', 'negation', 'output_constraints', 'reordered_facts', 'unusual_formatting']
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/prompt_optimized.jsonl --condition prompt_optimized --split heldout --variants irrelevant_information multiple_operations reordered_facts --system-prompt-map data/results/optimized_prompts.json
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants base --adapter data/adapters/base
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants combined --adapter data/adapters/combined
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants irrelevant_information --adapter data/adapters/irrelevant_information
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants multiple_operations --adapter data/adapters/multiple_operations
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants negation --adapter data/adapters/negation
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants output_constraints --adapter data/adapters/output_constraints
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants reordered_facts --adapter data/adapters/reordered_facts
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/lora.jsonl --condition lora --split heldout --variants unusual_formatting --adapter data/adapters/unusual_formatting
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_prompt:irrelevant_information --split heldout --variants base --system-prompt-map data/results/_regmap_prompt_irrelevant_information.json
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_prompt:multiple_operations --split heldout --variants base --system-prompt-map data/results/_regmap_prompt_multiple_operations.json
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_prompt:reordered_facts --split heldout --variants base --system-prompt-map data/results/_regmap_prompt_reordered_facts.json
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_lora:combined --split heldout --variants base --adapter data/adapters/combined
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_lora:irrelevant_information --split heldout --variants base --adapter data/adapters/irrelevant_information
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_lora:multiple_operations --split heldout --variants base --adapter data/adapters/multiple_operations
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_lora:negation --split heldout --variants base --adapter data/adapters/negation
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_lora:output_constraints --split heldout --variants base --adapter data/adapters/output_constraints
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_lora:reordered_facts --split heldout --variants base --adapter data/adapters/reordered_facts
++ /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/.venv/bin/python /Users/ericsun/Desktop/Work/Summer26/Personal Projects/JD/scripts/run_inference.py --data data/generated/dataset.jsonl --out data/results/regression.jsonl --condition regression_lora:unusual_formatting --split heldout --variants base --adapter data/adapters/unusual_formatting
+comparison runs complete
+[queue] === stage 2: behavioral evidence on baseline failures ===
+94 examples selected, 94 to run (0 already done)
+  [1/94] base_3_0004: para=1.0 seed_cons=0.0 verify=True fewshot=True (59.4s/example)
+  [2/94] base_2_0012: para=0.25 seed_cons=0.6666666666666666 verify=True fewshot=False (66.5s/example)
+  [3/94] base_4_0017: para=0.25 seed_cons=0.0 verify=False fewshot=False (71.7s/example)
+  [4/94] base_4_0029: para=0.5 seed_cons=0.0 verify=True fewshot=True (77.2s/example)
+  [5/94] irrelevant_information_3_0001: para=0.5 seed_cons=0.3333333333333333 verify=False fewshot=True (74.9s/example)
+  [6/94] irrelevant_information_4_0002: para=0.0 seed_cons=0.0 verify=False fewshot=False (78.4s/example)
+  [7/94] irrelevant_information_2_0003: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=True (77.5s/example)
+  [8/94] irrelevant_information_3_0004: para=0.5 seed_cons=0.0 verify=False fewshot=True (77.9s/example)
+  [9/94] irrelevant_information_4_0005: para=0.25 seed_cons=0.0 verify=True fewshot=False (77.6s/example)
+  [10/94] irrelevant_information_4_0008: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=True (76.7s/example)
+  [11/94] irrelevant_information_2_0012: para=0.25 seed_cons=0.0 verify=False fewshot=False (77.2s/example)
+  [12/94] irrelevant_information_3_0019: para=0.5 seed_cons=0.0 verify=False fewshot=True (76.5s/example)
+  [13/94] irrelevant_information_4_0023: para=0.25 seed_cons=0.0 verify=False fewshot=False (77.8s/example)
+  [14/94] irrelevant_information_4_0029: para=0.25 seed_cons=0.0 verify=False fewshot=True (77.9s/example)
+  [15/94] negation_4_0005: para=0.0 seed_cons=0.0 verify=False fewshot=False (79.0s/example)
+  [16/94] negation_4_0014: para=0.25 seed_cons=0.0 verify=False fewshot=False (78.5s/example)
+  [17/94] negation_2_0015: para=0.5 seed_cons=0.6666666666666666 verify=True fewshot=True (78.4s/example)
+  [18/94] negation_3_0016: para=1.0 seed_cons=0.0 verify=False fewshot=False (78.1s/example)
+  [19/94] negation_3_0019: para=0.75 seed_cons=0.0 verify=True fewshot=False (78.2s/example)
+  [20/94] negation_4_0026: para=0.5 seed_cons=0.0 verify=True fewshot=True (77.9s/example)
+  [21/94] negation_2_0027: para=0.25 seed_cons=0.3333333333333333 verify=True fewshot=False (77.5s/example)
+  [22/94] negation_3_0028: para=0.5 seed_cons=0.0 verify=True fewshot=True (77.4s/example)
+  [23/94] multiple_operations_3_0004: para=1.0 seed_cons=0.3333333333333333 verify=False fewshot=True (77.3s/example)
+  [24/94] multiple_operations_4_0005: para=1.0 seed_cons=0.0 verify=True fewshot=True (77.7s/example)
+  [25/94] multiple_operations_2_0012: para=0.25 seed_cons=0.3333333333333333 verify=False fewshot=True (78.0s/example)
+  [26/94] multiple_operations_3_0019: para=0.75 seed_cons=0.0 verify=True fewshot=True (77.7s/example)
+  [27/94] multiple_operations_2_0024: para=0.5 seed_cons=0.0 verify=True fewshot=False (77.9s/example)
+  [28/94] multiple_operations_4_0026: para=0.25 seed_cons=0.0 verify=False fewshot=False (78.3s/example)
+  [29/94] multiple_operations_3_0028: para=0.25 seed_cons=0.0 verify=False fewshot=False (78.4s/example)
+  [30/94] multiple_operations_4_0029: para=1.0 seed_cons=0.0 verify=True fewshot=True (77.8s/example)
+  [31/94] unusual_formatting_2_0000: para=1.0 seed_cons=0.6666666666666666 verify=False fewshot=True (76.9s/example)
+  [32/94] unusual_formatting_4_0002: para=0.75 seed_cons=0.0 verify=True fewshot=True (76.4s/example)
+  [33/94] unusual_formatting_3_0016: para=0.75 seed_cons=0.6666666666666666 verify=False fewshot=False (76.1s/example)
+  [34/94] unusual_formatting_2_0021: para=0.0 seed_cons=0.0 verify=False fewshot=False (76.3s/example)
+  [35/94] unusual_formatting_2_0024: para=0.0 seed_cons=0.0 verify=False fewshot=False (76.3s/example)
+  [36/94] unusual_formatting_4_0026: para=0.25 seed_cons=0.0 verify=False fewshot=True (76.6s/example)
+  [37/94] reordered_facts_3_0001: para=0.5 seed_cons=0.3333333333333333 verify=False fewshot=True (76.1s/example)
+  [38/94] reordered_facts_4_0002: para=0.5 seed_cons=0.6666666666666666 verify=False fewshot=False (76.0s/example)
+  [39/94] reordered_facts_3_0004: para=0.0 seed_cons=0.0 verify=False fewshot=False (76.3s/example)
+  [40/94] reordered_facts_4_0005: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (76.3s/example)
+  [41/94] reordered_facts_3_0010: para=0.75 seed_cons=0.0 verify=True fewshot=True (75.7s/example)
+  [42/94] reordered_facts_4_0011: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (76.1s/example)
+  [43/94] reordered_facts_2_0012: para=0.5 seed_cons=0.6666666666666666 verify=True fewshot=True (75.8s/example)
+  [44/94] reordered_facts_3_0013: para=0.25 seed_cons=0.6666666666666666 verify=False fewshot=False (75.5s/example)
+  [45/94] reordered_facts_3_0019: para=0.5 seed_cons=0.6666666666666666 verify=False fewshot=False (75.4s/example)
+  [46/94] reordered_facts_4_0020: para=0.0 seed_cons=0.0 verify=False fewshot=False (75.7s/example)
+  [47/94] reordered_facts_4_0029: para=0.25 seed_cons=0.0 verify=False fewshot=False (75.6s/example)
+  [48/94] output_constraints_4_0002: para=0.0 seed_cons=0.0 verify=False fewshot=False (76.0s/example)
+  [49/94] output_constraints_3_0004: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (74.5s/example)
+  [50/94] output_constraints_4_0005: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (73.1s/example)
+  [51/94] output_constraints_4_0008: para=0.75 seed_cons=0.0 verify=False fewshot=True (73.1s/example)
+  [52/94] output_constraints_2_0009: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (71.7s/example)
+  [53/94] output_constraints_3_0013: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (70.4s/example)
+  [54/94] output_constraints_2_0015: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (69.2s/example)
+  [55/94] output_constraints_4_0017: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (68.0s/example)
+  [56/94] output_constraints_2_0018: para=0.75 seed_cons=1.0 verify=True fewshot=False (66.8s/example)
+  [57/94] output_constraints_3_0019: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (65.6s/example)
+  [58/94] output_constraints_4_0020: para=0.0 seed_cons=0.0 verify=False fewshot=False (64.6s/example)
+  [59/94] output_constraints_2_0021: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (63.5s/example)
+  [60/94] output_constraints_3_0022: para=0.0 seed_cons=0.0 verify=False fewshot=False (62.5s/example)
+  [61/94] output_constraints_4_0023: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (61.5s/example)
+  [62/94] output_constraints_2_0024: para=0.75 seed_cons=1.0 verify=True fewshot=True (61.2s/example)
+  [63/94] output_constraints_3_0025: para=0.0 seed_cons=0.0 verify=False fewshot=False (60.2s/example)
+  [64/94] output_constraints_4_0026: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (59.3s/example)
+  [65/94] output_constraints_2_0027: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (58.5s/example)
+  [66/94] output_constraints_3_0028: para=0.25 seed_cons=0.0 verify=True fewshot=True (58.9s/example)
+  [67/94] output_constraints_4_0029: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (58.1s/example)
+  [68/94] combined_2_0000: para=0.25 seed_cons=0.6666666666666666 verify=False fewshot=False (58.3s/example)
+  [69/94] combined_3_0001: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (57.5s/example)
+  [70/94] combined_4_0002: para=0.0 seed_cons=0.0 verify=False fewshot=False (57.8s/example)
+  [71/94] combined_3_0004: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (57.0s/example)
+  [72/94] combined_2_0006: para=0.25 seed_cons=0.6666666666666666 verify=True fewshot=False (57.1s/example)
+  [73/94] combined_3_0007: para=0.0 seed_cons=0.0 verify=False fewshot=False (57.3s/example)
+  [74/94] combined_4_0008: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (57.6s/example)
+  [75/94] combined_3_0010: para=0.0 seed_cons=0.0 verify=False fewshot=False (56.8s/example)
+  [76/94] combined_4_0011: para=0.0 seed_cons=0.0 verify=False fewshot=False (57.0s/example)
+  [77/94] combined_2_0012: para=0.25 seed_cons=0.3333333333333333 verify=False fewshot=False (57.4s/example)
+  [78/94] combined_3_0013: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (56.7s/example)
+  [79/94] combined_4_0014: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (56.9s/example)
+  [80/94] combined_2_0015: para=0.0 seed_cons=0.0 verify=False fewshot=False (56.9s/example)
+  [81/94] combined_3_0016: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (56.3s/example)
+  [82/94] combined_4_0017: para=0.0 seed_cons=0.0 verify=False fewshot=False (55.6s/example)
+  [83/94] combined_2_0018: para=0.25 seed_cons=0.0 verify=False fewshot=False (55.8s/example)
+  [84/94] combined_3_0019: para=0.0 seed_cons=0.0 verify=False fewshot=False (55.1s/example)
+  [85/94] combined_4_0020: para=0.0 seed_cons=0.6666666666666666 verify=False fewshot=False (54.5s/example)
+  [86/94] combined_2_0021: para=0.0 seed_cons=0.0 verify=False fewshot=False (54.9s/example)
+  [87/94] combined_3_0022: para=0.25 seed_cons=0.3333333333333333 verify=True fewshot=False (55.0s/example)
+  [88/94] combined_4_0023: para=0.0 seed_cons=0.0 verify=False fewshot=False (54.4s/example)
+  [89/94] combined_2_0024: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (54.7s/example)
+  [90/94] combined_3_0025: para=0.0 seed_cons=0.3333333333333333 verify=False fewshot=False (54.1s/example)
+  [91/94] combined_4_0026: para=0.25 seed_cons=0.0 verify=False fewshot=False (54.5s/example)
+  [92/94] combined_2_0027: para=0.0 seed_cons=0.0 verify=False fewshot=False (53.9s/example)
+  [93/94] combined_3_0028: para=0.0 seed_cons=0.0 verify=False fewshot=False (54.3s/example)
+  [94/94] combined_4_0029: para=0.0 seed_cons=0.3333333333333333 verify=True fewshot=False (54.5s/example)
+done -> data/results/behavioral.jsonl
+[queue] === stage 3: mechanistic evidence (residual-stream gradients) ===
+94 examples selected, 94 to run (0 already done)
+model=Qwen/Qwen2.5-1.5B-Instruct device=mps decoder_layers=28
+  [5/94] 4s elapsed (0.8s/example)
+  [10/94] 8s elapsed (0.8s/example)
+  [15/94] 11s elapsed (0.7s/example)
+  [20/94] 14s elapsed (0.7s/example)
+  [25/94] 18s elapsed (0.7s/example)
+  [30/94] 21s elapsed (0.7s/example)
+  [35/94] 25s elapsed (0.7s/example)
+  [40/94] 28s elapsed (0.7s/example)
+  [45/94] 31s elapsed (0.7s/example)
+  [50/94] 35s elapsed (0.7s/example)
+  [55/94] 38s elapsed (0.7s/example)
+  [60/94] 41s elapsed (0.7s/example)
+  [65/94] 43s elapsed (0.7s/example)
+  [70/94] 45s elapsed (0.6s/example)
+  [75/94] 47s elapsed (0.6s/example)
+  [80/94] 50s elapsed (0.6s/example)
+  [85/94] 53s elapsed (0.6s/example)
+  [90/94] 56s elapsed (0.6s/example)
+  [94/94] 58s elapsed (0.6s/example)
+done -> data/results/mechanistic.jsonl
+[queue] === stage 4: activation patching (capped pairs) ===
+30 failed/successful pairs, 28 decoder layers, patching 28 layers
+  [1/30] base_2_0012 <- base_2_0015 (28 layers run)
+  [2/30] base_3_0004 <- base_3_0007 (28 layers run)
+  [3/30] base_4_0017 <- base_4_0008 (28 layers run)
+  [4/30] base_4_0029 <- base_4_0008 (28 layers run)
+  [5/30] combined_2_0000 <- combined_2_0009 (28 layers run)
+  [6/30] combined_2_0006 <- combined_2_0003 (28 layers run)
+  [7/30] combined_2_0012 <- combined_2_0009 (28 layers run)
+  [8/30] combined_2_0015 <- combined_2_0003 (28 layers run)
+  [9/30] combined_2_0018 <- combined_2_0009 (28 layers run)
+  [10/30] combined_2_0021 <- combined_2_0003 (28 layers run)
+  [11/30] combined_2_0024 <- combined_2_0003 (28 layers run)
+  [12/30] combined_2_0027 <- combined_2_0003 (28 layers run)
+  [13/30] combined_4_0002 <- combined_4_0005 (28 layers run)
+  [14/30] combined_4_0008 <- combined_4_0005 (28 layers run)
+  [15/30] combined_4_0011 <- combined_4_0005 (28 layers run)
+  [16/30] combined_4_0014 <- combined_4_0005 (28 layers run)
+  [17/30] combined_4_0017 <- combined_4_0005 (28 layers run)
+  [18/30] combined_4_0020 <- combined_4_0005 (28 layers run)
+  [19/30] combined_4_0023 <- combined_4_0005 (28 layers run)
+  [20/30] combined_4_0026 <- combined_4_0005 (28 layers run)
+  [21/30] combined_4_0029 <- combined_4_0005 (28 layers run)
+  [22/30] irrelevant_information_2_0003 <- irrelevant_information_2_0000 (28 layers run)
+  [23/30] irrelevant_information_2_0012 <- irrelevant_information_2_0021 (28 layers run)
+  [24/30] irrelevant_information_3_0001 <- irrelevant_information_3_0028 (28 layers run)
+  [25/30] irrelevant_information_3_0004 <- irrelevant_information_3_0016 (28 layers run)
+  [26/30] irrelevant_information_3_0019 <- irrelevant_information_3_0007 (28 layers run)
+  [27/30] irrelevant_information_4_0002 <- irrelevant_information_4_0014 (28 layers run)
+  [28/30] irrelevant_information_4_0005 <- irrelevant_information_4_0014 (28 layers run)
+  [29/30] irrelevant_information_4_0008 <- irrelevant_information_4_0011 (28 layers run)
+  [30/30] irrelevant_information_4_0023 <- irrelevant_information_4_0020 (28 layers run)
+done -> data/results/patching.jsonl
+[queue] ALL_QUEUE_STAGES_DONE
